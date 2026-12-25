@@ -12,6 +12,8 @@ TOMBOL = "x2"      # ganti "x2" kalau tidak bereaksi
 FREKUENSI = 1000   # Hz
 VOLUME = 1       # 0.0 - 1.0
 SAMPLE_RATE = 48000
+# aplikasi perekam/streaming, jangan di-mute
+KECUALI = {"tiktok live studio.exe", "mediasdk_server.exe", "obs64.exe"}
 
 ditahan = False
 baru_diklik = False
@@ -47,8 +49,12 @@ def mute_semua(mic):
     """Mute mic + semua aplikasi selain script ini. Simpan kondisi awalnya."""
     tersimpan = [(mic, mic.GetMute())]
     for sesi in AudioUtilities.GetAllSessions():
-        if sesi.Process and sesi.Process.pid == os.getpid():
-            continue  # jangan mute beep sendiri
+        if sesi.Process and (sesi.Process.pid == os.getpid()
+                             or sesi.Process.name().lower().startswith("python")):
+            sesi.SimpleAudioVolume.SetMute(0, None)  # pastikan beep tidak di-mute
+            continue
+        if sesi.Process and sesi.Process.name().lower() in KECUALI:
+            continue
         volume = sesi.SimpleAudioVolume
         tersimpan.append((volume, volume.GetMute()))
     for volume, _ in tersimpan:
